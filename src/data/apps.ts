@@ -33,4 +33,11 @@ export const apps: AppLink[] = [
 		icon: '🔮',
 		external: true,
 	},
+	{
+		title: 'PaceLab',
+		description: '乳酸阶梯测试工作台：控制 ERG 骑行台、记录乳酸与心率，并导出 FIT、CSV 和 JSON。',
+		href: 'https://equationzhao.github.io/pacelab/',
+		icon: '🧪',
+		external: true,
+	},
 ];
