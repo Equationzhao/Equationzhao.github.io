@@ -29,7 +29,7 @@ const photos = [
 			<div class="track">
 				{photos.map(({ src, alt, title, position }) => (
 					<figure>
-						<Image src={src} alt={alt} width={840} widths={[480, 840]} sizes="(max-width: 640px) 85vw, 55vw" loading="lazy" style={`object-position:${position}`} draggable="false" />
+						<Image src={src} alt={alt} width={840} widths={[480, 840]} sizes="(max-width: 640px) 85vw, 55vw" quality={63} loading="lazy" style={`object-position:${position}`} draggable="false" />
 						<figcaption>{title}</figcaption>
 					</figure>
 				))}
