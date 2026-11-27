@@ -40,4 +40,10 @@ export const apps: AppLink[] = [
 		icon: '🧪',
 		external: true,
 	},
+	{
+		title: 'Ember Vault',
+		description: '无字像素横版 Roguelite。冲刺闪避、连斩清怪，选择强化迎战地牢首领。',
+		href: '/apps/ember-vault/',
+		icon: '🔥',
+	},
 ];
