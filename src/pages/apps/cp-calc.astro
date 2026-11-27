@@ -8,13 +8,13 @@ import { SITE_TITLE } from '../../consts';
 <!DOCTYPE html>
 <html lang="zh-CN">
 	<head>
-		<BaseHead title={`CP Quick | ${SITE_TITLE}`} description="Critical Power & W' — Monod 2-parameter model" />
+		<BaseHead transitions={false} title={`CP Quick | ${SITE_TITLE}`} description="Critical Power & W' — Monod 2-parameter model" />
 		<style>
 			.back-link {
 				display: inline-flex;
 				align-items: center;
 				gap: 0.3rem;
-				color: var(--accent);
+				color: rgb(var(--accent));
 				text-decoration: none;
 				font-size: 0.9rem;
 				margin-bottom: 1.2rem;
@@ -108,15 +108,14 @@ import { SITE_TITLE } from '../../consts';
 				min-width: 24px;
 			}
 			.results {
-				background: linear-gradient(135deg, rgba(var(--accent-strong), 0.85), rgba(var(--accent), 0.85));
+				background: var(--blue);
 				border-radius: var(--radius-md);
 				padding: 1.8rem;
 				margin-top: 2rem;
-				backdrop-filter: blur(8px);
 			}
 			.result-item {
 				margin-bottom: 1.4rem;
-				color: #fff;
+				color: var(--paper);
 			}
 			.result-item:last-child {
 				margin-bottom: 0;
@@ -173,8 +172,8 @@ import { SITE_TITLE } from '../../consts';
 	</head>
 	<body>
 		<Header />
-		<main>
-			<a class="back-link" href="/apps" rel="prefetch-intent">&larr; Apps</a>
+		<main id="main-content">
+			<a class="back-link" href="/apps/">&larr; 全部作品</a>
 			<div class="cp-container">
 				<h1>CP Quick</h1>
 				<p class="subtitle">Critical Power & W' — Monod 2-Parameter Model</p>

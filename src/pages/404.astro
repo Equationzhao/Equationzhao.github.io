@@ -1,29 +1,9 @@
 ---
-import BaseHead from '../components/BaseHead.astro';
-import Footer from '../components/Footer.astro';
-import Header from '../components/Header.astro';
-import { SITE_DESCRIPTION, SITE_TITLE } from '../consts';
+import SitePage from '../layouts/SitePage.astro';
 ---
-
-<!DOCTYPE html>
-<html lang="en">
-
-<head>
-	<BaseHead title={SITE_TITLE} description={SITE_DESCRIPTION} />
-</head>
-
-<body>
-	<Header title={SITE_TITLE} />
-	<main>
-		<h1>
-			Ops! Page not found.
-		</h1>
-		<br>
-		<a href="/">Go back to home</a>
-		<!-- get img from https://bingw.jasonzeng.dev?resolution=UHD&index=random -->
-		<img src="https://bingw.jasonzeng.dev?index=random" alt="random bing wallpaper" loading="lazy" />
-	</main>
-	<Footer/>
-</body>
-
-</html>
+<SitePage title="页面找不到了 · 方程" description="这个地址没有对应的页面。">
+	<header class="page-title">
+		<h1>页面找不到了</h1>
+		<p><a href="/">返回首页</a></p>
+	</header>
+</SitePage>

@@ -1,0 +1,37 @@
+---
+import { getBlogPostDescription, getBlogPostPath, type BlogPost } from '../lib/blog';
+import FormattedDate from './FormattedDate.astro';
+import Icon from './Icon.astro';
+
+interface Props { posts: BlogPost[] }
+const { posts } = Astro.props;
+---
+<ul>
+	{posts.map((post) => (
+		<li>
+			<a href={getBlogPostPath(post.id)}>
+				<FormattedDate date={post.data.pubDate} />
+				<div>
+					<h3>{post.data.title}</h3>
+					<p>{getBlogPostDescription(post)}</p>
+				</div>
+				<Icon name="arrow" size={19} />
+			</a>
+		</li>
+	))}
+</ul>
+<style>
+	ul { margin: 0; padding: 0; list-style: none; border-bottom: 1px solid var(--site-line); }
+	li { border-top: 1px solid var(--site-line); }
+	a { display: grid; grid-template-columns: minmax(116px, .2fr) 1fr auto; align-items: baseline; gap: 10px 24px; padding: 22px 2px; color: var(--ink); text-decoration: none; }
+	a:hover h3, a:hover svg { color: var(--blue); }
+	a :global(time) { color: var(--muted); font-size: .84rem; white-space: nowrap; }
+	h3 { font-size: clamp(1.14rem, 2vw, 1.4rem); overflow-wrap: anywhere; }
+	p { margin-top: 6px; color: var(--muted); font-size: .94rem; overflow-wrap: anywhere; }
+	svg { align-self: center; color: var(--muted); transition: transform .2s ease, color .2s ease; }
+	a:hover svg { transform: translateX(3px); }
+	@media (max-width: 620px) {
+		a { grid-template-columns: 1fr auto; padding-block: 17px; gap: 5px 12px; }
+		a :global(time) { grid-column: 1 / -1; }
+	}
+</style>

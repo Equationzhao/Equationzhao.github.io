@@ -1,0 +1,69 @@
+---
+import Icon from './Icon.astro';
+---
+<image-preview>
+	<dialog aria-label="图片预览">
+		<button type="button" class="icon-button" aria-label="关闭图片预览"><Icon name="close" /></button>
+		<img alt="" />
+	</dialog>
+</image-preview>
+
+<script>
+	class ImagePreview extends HTMLElement {
+		#listeners?: AbortController;
+
+		connectedCallback() {
+			const dialog = this.querySelector('dialog');
+			const image = this.querySelector('img');
+			const close = this.querySelector('button');
+			if (!dialog || !image || !close) return;
+
+			this.#listeners = new AbortController();
+			const options = { signal: this.#listeners.signal };
+			let trigger: HTMLElement | undefined;
+			let animation: Animation | undefined;
+
+			document.addEventListener('click', (event) => {
+				if (!(event.target instanceof Element) || event.defaultPrevented || event.button || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
+				const link = event.target.closest<HTMLAnchorElement>('a[data-image-preview]');
+				const thumbnail = link?.querySelector('img');
+				if (!link || !thumbnail?.naturalWidth || dialog.open) return;
+
+				event.preventDefault();
+				trigger = link;
+				const from = thumbnail.getBoundingClientRect();
+				image.alt = thumbnail.alt;
+				image.width = thumbnail.naturalWidth;
+				image.height = thumbnail.naturalHeight;
+				image.src = link.href;
+				dialog.showModal();
+				close.focus({ preventScroll: true });
+
+				if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+				const to = image.getBoundingClientRect();
+				animation = image.animate([
+					{ transform: `translate(${from.left - to.left}px, ${from.top - to.top}px) scale(${from.width / to.width}, ${from.height / to.height})` },
+					{ transform: 'none' },
+				], { duration: 360, easing: 'cubic-bezier(.22, 1, .36, 1)' });
+			}, options);
+			close.addEventListener('click', () => dialog.close(), options);
+			dialog.addEventListener('click', (event) => { if (event.target === dialog) dialog.close(); }, options);
+			dialog.addEventListener('close', () => {
+				animation?.cancel();
+				trigger?.focus({ preventScroll: true });
+			}, options);
+		}
+
+		disconnectedCallback() { this.#listeners?.abort(); }
+	}
+	customElements.define('image-preview', ImagePreview);
+</script>
+
+<style>
+	dialog { position: fixed; inset: 0; width: 100%; height: 100%; max-width: none; max-height: none; margin: 0; padding: clamp(16px, 5vw, 68px); border: 0; overflow: visible; background: transparent; }
+	dialog[open] { display: grid; place-items: center; }
+	dialog::backdrop { background: #10131be8; animation: backdrop-in .24s ease both; }
+	@keyframes backdrop-in { from { opacity: 0; } }
+	img { width: auto; height: auto; max-width: min(100%, 1250px); max-height: 82dvh; object-fit: contain; border-radius: 9px; transform-origin: top left; }
+	button { position: absolute; z-index: 1; top: max(14px, env(safe-area-inset-top)); right: 14px; }
+</style>

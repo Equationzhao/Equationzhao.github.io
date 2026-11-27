@@ -1,0 +1,53 @@
+---
+import type { AppLink } from '../data/apps';
+import Icon from './Icon.astro';
+
+interface Props { app: AppLink; featured?: boolean; eager?: boolean }
+const { app, featured = false, eager = false } = Astro.props;
+const separateApp = app.href.startsWith('https:');
+---
+<article class:list={['project', { featured }]}>
+	<a class:list={['preview', app.art]} href={app.screenshot} data-image-preview data-astro-reload aria-label={`放大查看 ${app.title} 截图`}>
+		<img src={app.screenshot} alt={app.screenshotAlt} loading={eager ? 'eager' : 'lazy'} decoding="async" fetchpriority={eager ? 'high' : undefined} />
+		<span class="expand" aria-hidden="true"><Icon name="expand" size={17} /></span>
+	</a>
+	<div class="project-copy">
+		<p class="category">{app.category}</p>
+		<h3>{app.title}</h3>
+		<p class="description">{app.description}</p>
+		<a class:list={['action', 'text-link', { primary: featured }]} href={app.href} data-astro-reload={app.reload ? '' : undefined}>
+			{app.action}<span class="sr-only"> · {app.title}</span><Icon name={separateApp ? 'external' : 'arrow'} size={17} />
+		</a>
+	</div>
+</article>
+
+<style>
+	.project { min-width: 0; background: var(--panel); border: 1px solid var(--site-line); border-radius: 18px; overflow: clip; }
+	.project.featured { grid-column: 1 / -1; display: grid; grid-template-columns: minmax(0, 1.82fr) minmax(0, 1fr); }
+	.preview { display: grid; grid-template: minmax(0, 1fr) / minmax(0, 1fr); place-items: center; position: relative; overflow: hidden; aspect-ratio: 1.82; isolation: isolate; padding: clamp(14px, 3vw, 34px); cursor: zoom-in; }
+	.preview:focus-visible { outline-offset: -5px; }
+	.preview img { width: auto; max-width: 100%; max-height: 100%; min-height: 0; object-fit: contain; border-radius: 8px; box-shadow: 0 9px 24px #12172624; transition: transform .4s var(--ease-out); }
+	.preview:is(:hover, :focus-visible) img { transform: scale(1.026); }
+	.preview.blue { background: light-dark(#dce7fa, #273650); }
+	.preview.green { background: light-dark(#dcebe7, #233932); }
+	.preview.slate { background: light-dark(#dce0ed, #2a3041); }
+	.preview.ember { background: light-dark(#d2e5de, #23362f); }
+	.preview.violet { background: light-dark(#e9dff0, #382941); }
+	.expand { position: absolute; right: 12px; bottom: 12px; display: grid; place-items: center; width: 35px; height: 35px; border-radius: 50%; color: var(--ink); background: var(--panel); box-shadow: 0 2px 9px #1217262c; }
+	.project-copy { padding: 23px 27px 26px; }
+	.featured .project-copy { display: flex; flex-direction: column; align-items: flex-start; justify-content: center; padding: clamp(27px, 4.4vw, 64px); }
+	.category { font-size: .8rem; color: var(--muted); margin-bottom: 8px; }
+	h3 { font-size: clamp(1.45rem, 3vw, 2rem); }
+	.featured h3 { font-size: clamp(2.15rem, 4.5vw, 3.5rem); }
+	.description { margin-top: 9px; color: var(--muted); }
+	.action { margin-top: 17px; font-size: .92rem; }
+	.primary { margin-top: 24px; padding: 9px 15px; background: var(--blue); color: var(--paper); border-radius: 8px; transition: filter .2s ease; }
+	.primary:hover { filter: brightness(.89); text-decoration: none; }
+	@media (max-width: 690px) {
+		.preview { aspect-ratio: 1.94; }
+		.project.featured { display: block; }
+		.project-copy, .featured .project-copy { padding: 19px 21px 22px; }
+		.featured h3 { font-size: 1.75rem; }
+		.primary { margin-top: 17px; }
+	}
+</style>

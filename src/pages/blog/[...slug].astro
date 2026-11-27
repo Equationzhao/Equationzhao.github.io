@@ -22,11 +22,14 @@ type Props = {
 };
 
 const { post, prev, next } = Astro.props;
-const { Content, remarkPluginFrontmatter } = await render(post);
+const { Content, headings, remarkPluginFrontmatter } = await render(post);
+const customLayout = /class="(?:ai-report|crt-report|vm-report)\b/.test(post.body ?? '');
+const transitions = !/<script\b/i.test(post.body ?? '');
+const minutesRead = Number.parseFloat(remarkPluginFrontmatter.minutesRead);
+const readingTime = Number.isFinite(minutesRead) ? `${Math.max(1, Math.ceil(minutesRead))} 分钟` : undefined;
 ---
 
-<BlogPost {...post.data} prev={prev} next={next}>
-	<p style="text-align: center;">预计阅读时间 {remarkPluginFrontmatter.minutesRead}</p>
+<BlogPost {...post.data} prev={prev} next={next} headings={headings} readingTime={readingTime} transitions={transitions} customLayout={customLayout}>
 	<Content />
-	<Comment />
+	<Comment slot="comments" />
 </BlogPost>

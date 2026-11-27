@@ -1,9 +1,8 @@
 ---
 title: '六月 AI 使用记录'
 pubDate: 2026-06-26
-description: '从零散调用到系统化工作流：网页端负责理解和表达，Codex Desktop 负责工程执行，skill 负责复用，automation 负责后台巡检。'
+description: '这个月我怎么用网页端、Codex 和自动任务，哪些流程用得最多。'
 author: 'Eq'
-heroImage: 'https://bingw.jasonzeng.dev?index=26'
 tags: ["AI"]
 ---
 <link rel="stylesheet" href="/ai-report.css" />

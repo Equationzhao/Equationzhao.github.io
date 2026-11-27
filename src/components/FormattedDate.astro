@@ -8,9 +8,10 @@ const dateObj = date instanceof Date ? date : new Date(date);
 ---
 <time datetime={dateObj.toISOString()}>
 	{
-		dateObj.toLocaleDateString('en-us', {
+		dateObj.toLocaleDateString('zh-CN', {
+			timeZone: 'UTC',
 			year: 'numeric',
-			month: 'short',
+			month: 'numeric',
 			day: 'numeric',
 		})
 	}

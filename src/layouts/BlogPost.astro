@@ -1,119 +1,180 @@
 ---
+import type { MarkdownHeading } from 'astro';
 import type { CollectionEntry } from 'astro:content';
 import BaseHead from '../components/BaseHead.astro';
 import Footer from '../components/Footer.astro';
 import FormattedDate from '../components/FormattedDate.astro';
 import Header from '../components/Header.astro';
+import Icon from '../components/Icon.astro';
+import ImagePreview from '../components/ImagePreview.astro';
 import PostNav from '../components/PostNav.astro';
 
 type Props = CollectionEntry<'blog'>['data'] & {
 	prev?: CollectionEntry<'blog'> | null;
 	next?: CollectionEntry<'blog'> | null;
+	headings: MarkdownHeading[];
+	readingTime?: string;
+	transitions?: boolean;
+	customLayout?: boolean;
 };
 
-const { title, description, pubDate, updatedDate, heroImage, prev = null, next = null } = Astro.props;
-const pubDateObj = pubDate instanceof Date ? pubDate : new Date(pubDate);
-const updatedDateObj = updatedDate ? (updatedDate instanceof Date ? updatedDate : new Date(updatedDate)) : undefined;
+const { title, description, pubDate, updatedDate, heroImage, prev = null, next = null, headings, readingTime, transitions, customLayout } = Astro.props;
+const cover = heroImage && !heroImage.startsWith('https://bingw.jasonzeng.dev') ? heroImage : undefined;
+const toc = headings.filter(({ depth }) => depth === 2 || depth === 3);
+const showToc = toc.length > 1 && !customLayout;
+const metadata = {
+	'@context': 'https://schema.org',
+	'@type': 'BlogPosting',
+	headline: title,
+	description,
+	datePublished: pubDate.toISOString(),
+	...(updatedDate && { dateModified: updatedDate.toISOString() }),
+	...(cover && { image: new URL(cover, Astro.site).href }),
+	author: { '@type': 'Person', name: 'Equationzhao' },
+	url: Astro.url.href,
+};
 ---
-
-<html lang="en">
+<!doctype html>
+<html lang="zh-CN">
 	<head>
-		<BaseHead title={title} description={description} image={heroImage} />
-		<script type="application/ld+json" set:html={JSON.stringify({
-			"@context": "https://schema.org",
-			"@type": "BlogPosting",
-			"headline": title,
-			"description": description,
-			"datePublished": pubDateObj.toISOString(),
-			...(updatedDateObj && { "dateModified": updatedDateObj.toISOString() }),
-			...(heroImage && { "image": new URL(heroImage, Astro.site).href }),
-			"author": { "@type": "Person", "name": "Equationzhao" },
-			"publisher": { "@type": "Person", "name": "Equationzhao" },
-			"url": Astro.url.href,
-			"mainEntityOfPage": { "@type": "WebPage", "@id": Astro.url.href }
-		})} />
-		<style>
-			main {
-				width: min(1080px, calc(100% - 2.5rem));
-				margin: 0 auto;
-			}
-			.hero-image {
-				width: 100%;
-			}
-			.hero-image img {
-				display: block;
-				margin: 0 auto;
-				border-radius: var(--radius-lg);
-				box-shadow: var(--box-shadow);
-			}
-			.prose {
-				width: min(760px, calc(100% - 2rem));
-				margin: 1.2rem auto 0;
-				padding: 1.4rem;
-				background: rgba(var(--surface-1), 0.72);
-				border: 1px solid rgba(var(--border), 0.28);
-				border-radius: var(--radius-lg);
-				box-shadow: var(--surface-shadow);
-			}
-			.title {
-				margin-bottom: 1rem;
-				padding: 0.5rem 0 1rem;
-				text-align: center;
-				line-height: 1.2;
-			}
-			.title h1 {
-				margin: 0 0 0.5em 0;
-			}
-			.date {
-				margin-bottom: 0.5em;
-				color: rgb(var(--gray));
-			}
-			.last-updated-on {
-				font-style: italic;
-			}
-			@media (max-width: 720px) {
-				main {
-					width: min(1080px, calc(100% - 1.5rem));
-				}
-				.prose {
-					width: calc(100% - 1rem);
-					padding: 1rem;
-				}
-			}
-		</style>
+		<BaseHead title={`${title} · 方程`} description={description} image={cover} transitions={transitions} />
+		<script type="application/ld+json" set:html={JSON.stringify(metadata).replaceAll('<', '\\u003c')} />
 	</head>
-
 	<body>
 		<Header />
-		<main>
-			<article>
-				<div class="hero-image">
-					{heroImage && <img width={510} height={205} src={heroImage} alt={title} loading="eager" fetchpriority="high" />}
-				</div>
+		<main id="main-content" class:list={['reading', { 'custom-layout': customLayout }]} transition:animate="fade">
+			<a class="back-link text-link" href="/blog/"><Icon name="back" size={16} />全部文章</a>
+			<article class:list={['article-grid', { 'has-toc': showToc }]}>
 				<div class="prose">
-					<div class="title">
-						<div class="date">
-							<FormattedDate date={pubDateObj} />
-							{
-								updatedDateObj && (
-									<div class="last-updated-on">
-										Last updated on <FormattedDate date={updatedDateObj} />
-									</div>
-								)
-							}
+					{!customLayout && <header class="article-heading">
+						<div class="article-meta">
+							<FormattedDate date={pubDate} />
+							{updatedDate && <span>更新于 <FormattedDate date={updatedDate} /></span>}
+							{readingTime && <span>阅读约 {readingTime}</span>}
 						</div>
 						<h1>{title}</h1>
-						<h4><em>{description}</em></h4>
-						<hr />
-					</div>
-					<slot />
+						{description && <p>{description}</p>}
+					</header>}
+					{showToc && <details class="mobile-toc">
+						<summary>目录</summary>
+						<nav aria-label="文章目录">
+							<ul>{toc.map(({ depth, slug, text }) => <li class:list={{ indent: depth === 3 }}><a href={`#${slug}`}>{text}</a></li>)}</ul>
+						</nav>
+					</details>}
+					{cover && !customLayout && <a class="article-cover" href={cover} data-image-preview data-astro-reload aria-label={`放大查看${title}的封面`}>
+						<img width="740" height="310" src={cover} alt={title} loading="lazy" />
+					</a>}
+					<div class:list={['article-body', { 'standard-body': !customLayout }]}><slot /></div>
+					<PostNav prev={prev} next={next} />
+					<div class="comments"><slot name="comments" /></div>
 				</div>
-				<PostNav prev={prev} next={next} />
+				{showToc && <aside class="desktop-toc">
+					<nav aria-label="文章目录">
+						<p>目录</p>
+						<ul>{toc.map(({ depth, slug, text }) => <li class:list={{ indent: depth === 3 }}><a href={`#${slug}`}>{text}</a></li>)}</ul>
+					</nav>
+				</aside>}
 			</article>
 		</main>
 		<Footer />
-		<script src="/copy-code.js" defer></script>
-		<script src="/lightbox.js" defer></script>
-		<script src="/toc.js" defer></script>
+		<ImagePreview />
 	</body>
 </html>
+
+<script>
+	function wireArticleContent() {
+		const article = document.querySelector('.article-body');
+		if (!article) return;
+
+		for (const code of article.querySelectorAll('pre > code')) {
+			const pre = code.parentElement;
+			if (!pre || pre.querySelector('.copy-btn')) continue;
+			const button = document.createElement('button');
+			button.className = 'copy-btn';
+			button.type = 'button';
+			button.textContent = '复制';
+			button.setAttribute('aria-label', '复制代码');
+			let resetTimer: number | undefined;
+			button.addEventListener('click', async () => {
+				try {
+					await navigator.clipboard.writeText(code.textContent ?? '');
+					button.textContent = '已复制';
+				} catch {
+					button.textContent = '复制失败';
+				}
+				window.clearTimeout(resetTimer);
+				resetTimer = window.setTimeout(() => { button.textContent = '复制'; }, 1600);
+			});
+			pre.append(button);
+		}
+
+		for (const image of document.querySelectorAll<HTMLImageElement>('.standard-body img')) {
+			if (image.closest('a') || !image.getAttribute('src')) continue;
+			const link = document.createElement('a');
+			link.href = image.src;
+			link.className = 'inline-image';
+			link.setAttribute('data-image-preview', '');
+			link.setAttribute('data-astro-reload', '');
+			link.setAttribute('aria-label', image.alt ? `放大查看${image.alt}` : '放大查看图片');
+			const media = image.closest('picture') ?? image;
+			media.replaceWith(link);
+			link.append(media);
+		}
+
+		const toc = document.querySelector<HTMLDetailsElement>('.mobile-toc');
+		toc?.addEventListener('click', (event) => {
+			if (event.target instanceof Element && event.target.closest('a')) toc.open = false;
+		});
+	}
+	document.addEventListener('astro:page-load', wireArticleContent);
+	if (!document.querySelector('meta[name="astro-view-transitions-enabled"]')) wireArticleContent();
+</script>
+
+<style>
+	.reading { padding-block: clamp(35px, 6vw, 76px); }
+	.back-link { margin-bottom: 30px; font-size: .9rem; }
+	.article-grid { display: grid; max-width: 740px; margin-inline: auto; }
+	.prose { min-width: 0; }
+	.article-heading { margin-bottom: 34px; }
+	.article-heading h1 { margin: 12px 0; font-size: clamp(2rem, 5.35vw, 3.65rem); overflow-wrap: anywhere; }
+	.article-heading p { color: var(--muted); font-size: 1.1rem; }
+	.article-meta { display: flex; flex-wrap: wrap; gap: .25em 1em; color: var(--muted); font-size: .87rem; }
+	.article-cover { display: block; margin-bottom: 30px; cursor: zoom-in; }
+	.article-cover img { width: 100%; max-height: 340px; object-fit: contain; object-position: left; border-radius: 10px; }
+	.article-body { font-size: clamp(1.03rem, 1.8vw, 1.12rem); line-height: 1.82; overflow-wrap: anywhere; }
+	.standard-body :global(:where(p, ul, ol, table, pre, blockquote, hr)) { margin-block: 0 1.25em; }
+	.standard-body :global(li > :where(p, ul, ol)) { margin-block: .3em; }
+	.standard-body :global(:where(h1, h2, h3, h4, h5, h6)) { margin-block: 1.5em .55em; }
+	.standard-body :global(h2) { font-size: 1.62em; }
+	.standard-body :global(h3) { font-size: 1.3em; }
+	.standard-body :global(a:not(.inline-image)) { text-decoration: underline; text-underline-offset: .16em; }
+	.standard-body :global(img) { border-radius: 8px; }
+	.standard-body :global(.inline-image) { display: inline-block; max-width: 100%; cursor: zoom-in; }
+	.standard-body :global(blockquote) { border-left: 3px solid var(--blue); padding: .45em 0 .45em 1em; color: var(--muted); margin-inline: 0; }
+	.standard-body :global(blockquote > :last-child) { margin-bottom: 0; }
+	.standard-body :global(:not(pre) > code) { padding: .11em .34em; border-radius: 4px; background: var(--blue-wash); font-size: .89em; }
+	.standard-body :global(table) { display: block; overflow-x: auto; border-collapse: collapse; }
+	.standard-body :global(:is(th, td)) { padding: 7px 13px; border: 1px solid var(--site-line); text-align: start; }
+	.article-body :global(pre) { position: relative; padding: 1.15em; border-radius: 10px; overflow-x: auto; font-size: .86em; line-height: 1.65; }
+	.article-body :global(.copy-btn) { position: absolute; top: 8px; right: 8px; padding: 4px 9px; color: var(--ink); background: var(--panel); font-size: .77rem; border: 1px solid var(--site-line); border-radius: 5px; }
+	.article-body :global(pre:has(.copy-btn)) { padding-top: 2.8em; }
+	.desktop-toc { display: none; }
+	.mobile-toc { border-block: 1px solid var(--site-line); margin-bottom: 27px; padding-block: 8px; }
+	.mobile-toc summary { color: var(--ink); font-weight: 600; cursor: pointer; }
+	:is(.mobile-toc, .desktop-toc) ul { padding: 0 0 0 10px; margin: 8px 0 0; border-left: 1px solid var(--site-line); list-style: none; }
+	:is(.mobile-toc, .desktop-toc) li { margin-bottom: 5px; }
+	:is(.mobile-toc, .desktop-toc) a { color: var(--muted); font-size: .86rem; }
+	:is(.mobile-toc, .desktop-toc) a:hover { color: var(--blue); }
+	.indent { padding-left: 10px; }
+	.comments { margin-top: 34px; }
+	.custom-layout .article-grid { max-width: 920px; }
+	.custom-layout .article-body { overflow: clip; }
+	.custom-layout :global(.ai-report), .custom-layout :global(.crt-report) { margin: 0; }
+	@media (min-width: 1020px) {
+		.article-grid.has-toc { max-width: 1010px; grid-template-columns: minmax(0, 740px) minmax(150px, 205px); gap: clamp(25px, 5vw, 68px); }
+		.desktop-toc { display: block; }
+		.desktop-toc nav { position: sticky; top: calc(var(--header-height) + 28px); max-height: calc(100dvh - var(--header-height) - 55px); overflow: auto; }
+		.desktop-toc p { font-size: .86rem; font-weight: 700; }
+		.mobile-toc { display: none; }
+	}
+</style>

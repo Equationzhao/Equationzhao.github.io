@@ -1,0 +1,104 @@
+---
+import { Image } from 'astro:assets';
+import summit from '../assets/home-gallery/summit-selfie.webp';
+import cover from '../assets/home-gallery/bikehome-cover.webp';
+import forest from '../assets/home-gallery/forest-group.webp';
+import corner from '../assets/home-gallery/corner-training.webp';
+import zhoushan from '../assets/home-gallery/zhoushan-ride.webp';
+import Icon from './Icon.astro';
+
+const photos = [
+	{ src: summit, alt: '骑行者在山顶公路旁与连绵群山自拍', title: '山巅之后', position: 'center 43%' },
+	{ src: zhoushan, alt: '环舟山骑游大会中正在爬坡的骑行者', title: '环舟山 2026', position: 'center 46%' },
+	{ src: corner, alt: '穿粉色骑行服的骑行者独自通过山路弯道', title: '过弯', position: 'center 52%' },
+	{ src: forest, alt: '三名骑行者沿着潮湿的林间公路向前骑行', title: '雨林骑行', position: 'center 55%' },
+	{ src: cover, alt: '以公路骑行为主题的 Bikehome Momentum 杂志封面', title: 'Momentum', position: 'center 35%' },
+];
+---
+<section aria-labelledby="rides-title">
+	<ride-gallery>
+		<div class="section-heading">
+			<h2 id="rides-title">骑行</h2>
+			<div class="controls" hidden>
+				<span class="position" aria-live="polite">1 / {photos.length}</span>
+				<button class="icon-button" type="button" aria-label="上一张骑行照片" data-step="previous" disabled><Icon name="back" size={17} /></button>
+				<button class="icon-button" type="button" aria-label="下一张骑行照片" data-step="next"><Icon name="arrow" size={17} /></button>
+			</div>
+		</div>
+		<div class="viewport" tabindex="0" role="group" aria-label="骑行照片，可滑动或按左右方向键">
+			<div class="track">
+				{photos.map(({ src, alt, title, position }) => (
+					<figure>
+						<Image src={src} alt={alt} width={840} widths={[480, 840]} sizes="(max-width: 640px) 85vw, 55vw" loading="lazy" style={`object-position:${position}`} draggable="false" />
+						<figcaption>{title}</figcaption>
+					</figure>
+				))}
+			</div>
+		</div>
+	</ride-gallery>
+</section>
+
+<script>
+	import EmblaCarousel, { type EmblaCarouselType } from 'embla-carousel';
+
+	class RideGallery extends HTMLElement {
+		#carousel?: EmblaCarouselType;
+		#listeners?: AbortController;
+
+		connectedCallback() {
+			const viewport = this.querySelector<HTMLElement>('.viewport');
+			const controls = this.querySelector<HTMLElement>('.controls');
+			const position = this.querySelector('.position');
+			const previous = this.querySelector<HTMLButtonElement>('[data-step="previous"]');
+			const next = this.querySelector<HTMLButtonElement>('[data-step="next"]');
+			if (!viewport || !controls || !position || !previous || !next) return;
+
+			this.#listeners = new AbortController();
+			const options = { signal: this.#listeners.signal };
+			const motion = matchMedia('(prefers-reduced-motion: reduce)');
+			this.setAttribute('data-ready', '');
+			const carousel = EmblaCarousel(viewport, { align: 'start', containScroll: false });
+			this.#carousel = carousel;
+			controls.hidden = false;
+
+			const updateControls = () => {
+				previous.disabled = !carousel.canScrollPrev();
+				next.disabled = !carousel.canScrollNext();
+				position.textContent = `${carousel.selectedScrollSnap() + 1} / ${carousel.slideNodes().length}`;
+			};
+
+			carousel.on('select', updateControls).on('reInit', updateControls);
+			updateControls();
+			previous.addEventListener('click', () => carousel.scrollPrev(motion.matches), options);
+			next.addEventListener('click', () => carousel.scrollNext(motion.matches), options);
+			viewport.addEventListener('keydown', (event) => {
+				if (event.key !== 'ArrowLeft' && event.key !== 'ArrowRight') return;
+				event.preventDefault();
+				if (event.key === 'ArrowLeft') carousel.scrollPrev(motion.matches);
+				else carousel.scrollNext(motion.matches);
+			}, options);
+		}
+
+		disconnectedCallback() {
+			this.#listeners?.abort();
+			this.#carousel?.destroy();
+			this.removeAttribute('data-ready');
+		}
+	}
+	customElements.define('ride-gallery', RideGallery);
+</script>
+
+<style>
+	ride-gallery { display: block; }
+	.controls { display: flex; align-items: center; gap: 8px; }
+	.position, figcaption { color: var(--muted); font-size: .85rem; }
+	.position { margin-right: 7px; font-variant-numeric: tabular-nums; }
+	.viewport { overflow-x: auto; scroll-snap-type: x mandatory; }
+	ride-gallery[data-ready] .viewport { overflow: hidden; scroll-snap-type: none; cursor: grab; }
+	ride-gallery[data-ready] .viewport:active { cursor: grabbing; }
+	.track { display: flex; gap: 14px; touch-action: pan-y pinch-zoom; }
+	figure { flex: 0 0 58%; min-width: 0; scroll-snap-align: start; }
+	img { width: 100%; aspect-ratio: 1.68; object-fit: cover; background: var(--panel); border-radius: 13px; user-select: none; }
+	figcaption { margin-top: 8px; }
+	@media (max-width: 640px) { figure { flex-basis: 86%; } }
+</style>

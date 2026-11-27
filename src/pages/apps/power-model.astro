@@ -8,7 +8,7 @@ import { SITE_TITLE } from '../../consts';
 <!DOCTYPE html>
 <html lang="zh-CN">
 	<head>
-		<BaseHead title={`CP Pro | ${SITE_TITLE}`} description="Deterministic Morton 3-parameter critical power model with fit-stability intervals" />
+		<BaseHead transitions={false} title={`CP Pro | ${SITE_TITLE}`} description="Deterministic Morton 3-parameter critical power model with fit-stability intervals" />
 		<script src="https://cdn.jsdelivr.net/npm/chart.js" defer></script>
 		<link rel="preconnect" href="https://fonts.googleapis.com" />
 		<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -43,7 +43,7 @@ import { SITE_TITLE } from '../../consts';
 			}
 			input[type="number"]:focus {
 				outline: none;
-				border-color: var(--accent);
+				border-color: rgb(var(--accent));
 				box-shadow: 0 0 0 3px rgba(var(--accent), 0.12);
 			}
 			input[type="number"]::placeholder {
@@ -69,8 +69,8 @@ import { SITE_TITLE } from '../../consts';
 				transition: all 0.15s;
 			}
 			input[type="checkbox"]:checked {
-				background: var(--accent-strong);
-				border-color: var(--accent-strong);
+				background: rgb(var(--accent-strong));
+				border-color: rgb(var(--accent-strong));
 			}
 			input[type="checkbox"]:checked::after {
 				content: '';
@@ -103,7 +103,7 @@ import { SITE_TITLE } from '../../consts';
 				display: inline-flex;
 				align-items: center;
 				gap: 0.3rem;
-				color: var(--accent);
+				color: rgb(var(--accent));
 				text-decoration: none;
 				font: 500 0.85rem 'Instrument Sans', sans-serif;
 			}
@@ -159,7 +159,7 @@ import { SITE_TITLE } from '../../consts';
 				position: absolute;
 				top: 0; left: 0; right: 0;
 				height: 2px;
-				background: var(--accent);
+				background: rgb(var(--accent));
 				opacity: 0.5;
 			}
 			.metric-label {
@@ -298,16 +298,16 @@ import { SITE_TITLE } from '../../consts';
 			}
 			.btn:hover {
 				border-color: rgba(var(--accent), 0.5);
-				color: var(--accent);
+				color: rgb(var(--accent));
 				background: rgba(var(--accent), 0.06);
 			}
 			.btn-go {
-				background: var(--accent-strong);
+				background: rgb(var(--accent-strong));
 				color: #fff;
 				border-color: transparent;
 				font-weight: 600;
 			}
-			.btn-go:hover { opacity: 0.88; color: #fff; background: var(--accent-strong); }
+			.btn-go:hover { opacity: 0.88; color: #fff; background: rgb(var(--accent-strong)); }
 			.btn-go:disabled { opacity: 0.4; cursor: default; }
 
 			/* ---- Chart ---- */
@@ -463,7 +463,7 @@ import { SITE_TITLE } from '../../consts';
 			.spinner {
 				width: 30px; height: 30px;
 				border: 2.5px solid rgba(var(--border), 0.35);
-				border-top-color: var(--accent);
+				border-top-color: rgb(var(--accent));
 				border-radius: 50%;
 				animation: spin 0.7s linear infinite;
 			}
@@ -486,9 +486,9 @@ import { SITE_TITLE } from '../../consts';
 	</head>
 	<body>
 		<Header />
-		<main>
+		<main id="main-content">
 			<div class="pm-top">
-				<a class="back-link" href="/apps" rel="prefetch-intent">&larr; Apps</a>
+				<a class="back-link" href="/apps/">&larr; 全部作品</a>
 				<span class="pm-badge">Morton 3-param &middot; Deterministic fit <button type="button" id="confidenceTooltip" class="confidence-tooltip" aria-label="Low-confidence fit details" aria-describedby="confidenceTooltipText" hidden>&#9432;</button><span id="confidenceTooltipText" class="sr-only"></span></span>
 			</div>
 
@@ -703,7 +703,8 @@ import { SITE_TITLE } from '../../consts';
 			const{curve,model:m,acceptedPoints,outliers}=analysis;
 			const outlierPoints=outliers.map(outlier=>outlier.point);
 			const maxX=Math.max(3600,...curve.best.map(p=>p.time),...acceptedPoints.map(p=>p.time),...outlierPoints.map(p=>p.time));
-			const dk=document.documentElement.getAttribute('data-theme')!=='light';
+			const theme = document.documentElement.dataset.theme;
+			const dk = theme === 'dark' || (!theme && colorPreference.matches);
 			const gc=dk?'rgba(126,214,255,0.08)':'rgba(0,0,0,0.06)';
 			const tc=dk?'rgba(180,200,230,0.7)':'rgba(50,60,80,0.6)';
 			const lc=dk?'rgba(126,214,255,0.8)':'rgba(52,152,219,0.85)';
@@ -725,6 +726,14 @@ import { SITE_TITLE } from '../../consts';
 					y:{title:{display:true,text:'Power (W)',color:tc,font:{family:"'DM Mono',monospace",size:12}},ticks:{color:tc,font:{family:"'DM Mono',monospace",size:10}},grid:{color:gc}}
 				}}});
 		}
+
+		const colorPreference = matchMedia('(prefers-color-scheme: dark)');
+		colorPreference.addEventListener('change', () => {
+			if (!document.documentElement.dataset.theme && ci) renderChart();
+		});
+		new MutationObserver(() => {
+			if (ci) renderChart();
+		}).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
 
 		document.getElementById('downloadPng').addEventListener('click',()=>{
 			if(!ci)return;const a=document.createElement('a');a.download=`power-curve-cp-${cd.analysis.model.cp.toFixed(0)}.png`;a.href=ci.canvas.toDataURL('image/png');a.click();
